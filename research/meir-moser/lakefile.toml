@@ -1,0 +1,46 @@
+name = "meir_moser_packing"
+defaultTargets = ["PackingResearch"]
+
+[[require]]
+name = "formal_conjectures"
+git = "https://github.com/google-deepmind/formal-conjectures"
+rev = "9097e2f90e66d2f6244209cb1c07f7120d17ec53"
+
+[[lean_lib]]
+name = "PackingResearch"
+srcDir = "lean"
+roots = [
+  "RectangleAreaAllocation",
+  "RectangleBatchCut",
+  "RectangleChamber",
+  "RectangleChamberAsymptotic",
+  "RectangleChamberGrowth",
+  "RectangleExactGroups",
+  "RectangleExtend",
+  "RectangleExtend65535",
+  "RectangleFinite",
+  "RectangleFirstOrientation",
+  "RectangleGapCount",
+  "RectangleGapForest",
+  "RectangleGapGrid",
+  "RectangleGridBudget",
+  "RectangleNextFit",
+  "RectangleOmission",
+  "RectangleOpposedRows",
+  "RectangleOrderInsertion",
+  "RectanglePanelBudget",
+  "RectanglePrefix",
+  "RectangleRoofLogMean",
+  "RectangleRowBalance",
+  "RectangleRowTiming",
+  "RectangleShelfSlivers",
+  "RectangleSlice",
+  "RectangleSliverRowFit",
+  "RectangleSpliceArithmetic",
+  "RectangleStaggeredCell",
+  "RectangleStaggeredIndex",
+  "RectangleStrip",
+  "RectangleTailBudget",
+  "RectangleTailChart",
+  "RectangleTailDilation",
+]

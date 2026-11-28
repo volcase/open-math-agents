@@ -1,0 +1,92 @@
+private inductive Layout where
+  | leaf (b : Box)
+  | splitX (s : ℕ) (left right : Layout)
+  | splitY (s : ℕ) (lower upper : Layout)
+
+private def Contains (b : Box) : Layout → Prop
+  | .leaf c => c = b
+  | .splitX _ l r | .splitY _ l r => Contains b l ∨ Contains b r
+
+private def Layout.mask : Layout → ℕ
+  | .leaf b => 2^b.index
+  | .splitX _ l r | .splitY _ l r => l.mask ||| r.mask
+
+private lemma covered {t : Layout} {n : ℕ} (h : t.mask.testBit n = true) :
+    ∃ b, Contains b t ∧ b.index = n := by
+  induction t with
+  | leaf b =>
+    refine ⟨b, rfl, ?_⟩
+    simpa [Layout.mask, Nat.testBit_two_pow] using h
+  | splitX _ l r ihl ihr | splitY _ l r ihl ihr =>
+    simp only [Layout.mask, Nat.testBit_or, Bool.or_eq_true] at h
+    rcases h with h | h
+    · obtain ⟨b, hb, e⟩ := ihl h
+      exact ⟨b, Or.inl hb, e⟩
+    · obtain ⟨b, hb, e⟩ := ihr h
+      exact ⟨b, Or.inr hb, e⟩
+
+private def Enclosed (b : Box) (lx ly rx ry : ℕ) : Prop :=
+  lx ≤ b.x ∧ ly ≤ b.y ∧ b.right ≤ rx ∧ b.top ≤ ry
+
+private def verify : Layout → ℕ → ℕ → ℕ → ℕ → Bool
+  | .leaf b, lx, ly, rx, ry => decide (lx ≤ b.x ∧ ly ≤ b.y ∧ b.right ≤ rx ∧ b.top ≤ ry ∧
+      D ≤ b.w*(b.index+1) ∧ D ≤ b.h*(b.index+2))
+  | .splitX s l r, lx, ly, rx, ry =>
+    decide (lx ≤ s ∧ s ≤ rx) && verify l lx ly s ry && verify r s ly rx ry
+  | .splitY s l r, lx, ly, rx, ry =>
+    decide (ly ≤ s ∧ s ≤ ry) && verify l lx ly rx s && verify r lx s rx ry
+
+private def Valid (t : Layout) (lx ly rx ry : ℕ) : Prop :=
+  (∀ b, Contains b t → Enclosed b lx ly rx ry ∧
+    D ≤ b.w*(b.index+1) ∧ D ≤ b.h*(b.index+2)) ∧
+  (∀ a b, Contains a t → Contains b t → a ≠ b → Apart a b)
+
+private lemma separate_union (l r : Layout)
+    (il : ∀ a b, Contains a l → Contains b l → a ≠ b → Apart a b)
+    (ir : ∀ a b, Contains a r → Contains b r → a ≠ b → Apart a b)
+    (across : ∀ a b, Contains a l → Contains b r → Apart a b)
+    (a b : Box) (ha : Contains a l ∨ Contains a r) (hb : Contains b l ∨ Contains b r)
+    (hn : a ≠ b) : Apart a b := by
+  rcases ha with h | h <;> rcases hb with k | k
+  · exact il a b h k hn
+  · exact across a b h k
+  · exact Std.Symm.symm b a (across b a k h)
+  · exact ir a b h k hn
+
+private lemma sound {t : Layout} {lx ly rx ry : ℕ} (v : verify t lx ly rx ry = true) :
+    Valid t lx ly rx ry := by
+  induction t generalizing lx ly rx ry with
+  | leaf b =>
+    obtain ⟨hx,hy,hr,ht,hw,hh⟩ := of_decide_eq_true v
+    exact ⟨fun _ (h : b = _) => h ▸ ⟨⟨hx,hy,hr,ht⟩,hw,hh⟩,
+      fun _ _ (h₁ : b = _) (h₂ : b = _) hn => (hn (h₁.symm.trans h₂)).elim⟩
+  | splitX s l r ihl ihr =>
+    obtain ⟨v₁, vr⟩ := Bool.and_eq_true_iff.mp v
+    obtain ⟨bound, vl⟩ := Bool.and_eq_true_iff.mp v₁
+    obtain ⟨hs,hs'⟩ := of_decide_eq_true bound
+    obtain ⟨al,il⟩ := ihl vl
+    obtain ⟨ar,ir⟩ := ihr vr
+    refine ⟨?_, separate_union l r il ir ?_⟩
+    · intro b hb
+      rcases hb with hb | hb
+      · obtain ⟨⟨h₁,h₂,h₃,h₄⟩, sizes⟩ := al b hb
+        exact ⟨⟨h₁,h₂,h₃.trans hs',h₄⟩,sizes⟩
+      · obtain ⟨⟨h₁,h₂,h₃,h₄⟩, sizes⟩ := ar b hb
+        exact ⟨⟨hs.trans h₁,h₂,h₃,h₄⟩,sizes⟩
+    · intro a b ha hb
+      exact Or.inl (Or.inl ((al a ha).1.2.2.1.trans (ar b hb).1.1))
+  | splitY s l r ihl ihr =>
+    obtain ⟨v₁, vr⟩ := Bool.and_eq_true_iff.mp v
+    obtain ⟨bound, vl⟩ := Bool.and_eq_true_iff.mp v₁
+    obtain ⟨hs,hs'⟩ := of_decide_eq_true bound
+    obtain ⟨al,il⟩ := ihl vl
+    obtain ⟨ar,ir⟩ := ihr vr
+    refine ⟨?_, separate_union l r il ir ?_⟩
+    · intro b hb
+      rcases hb with hb | hb
+      · obtain ⟨⟨h₁,h₂,h₃,h₄⟩, sizes⟩ := al b hb
+        exact ⟨⟨h₁,h₂,h₃,h₄.trans hs'⟩,sizes⟩
+      · obtain ⟨⟨h₁,h₂,h₃,h₄⟩, sizes⟩ := ar b hb
+        exact ⟨⟨h₁,hs.trans h₂,h₃,h₄⟩,sizes⟩
+    · intro a b ha hb
+      exact Or.inr (Or.inl ((al a ha).1.2.2.2.trans (ar b hb).1.2.1))
