@@ -1,0 +1,20 @@
+{
+  "source": "https://mathoverflow.net/questions/379390",
+  "credit": "Erel Segal-Halevi, CC BY-SA 4.0. Coordinates reconstructed from the illustration in proportional units.",
+  "sheet": [0, 0, 13, 11],
+  "panels": [
+    [0, 8, 10, 11],
+    [10, 3, 13, 11],
+    [3, 0, 13, 3],
+    [0, 0, 3, 8],
+    [3, 3, 10, 8]
+  ],
+  "names": ["cyan", "green", "yellow", "orange", "magenta"],
+  "cuts": [
+    [[0, 0, 13, 11], "x", 3],
+    [[3, 0, 13, 11], "y", 3],
+    [[0, 0, 3, 11], "y", 8],
+    [[3, 3, 13, 11], "x", 10],
+    [[3, 3, 10, 11], "y", 8]
+  ]
+}
